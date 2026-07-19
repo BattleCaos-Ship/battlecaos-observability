@@ -38,7 +38,9 @@ export async function createMongo() {
   const partidas = db.collection('partidas');
   await partidas.createIndex({ terminadaEn: -1 });
   await partidas.createIndex({ modo: 1, terminadaEn: -1 });
-  await partidas.createIndex({ codigo: 1 });
+  // ÍNDICE ÚNICO por código: garantiza idempotencia ante redelivery de Kafka
+  // (at-least-once) — la MISMA partida terminada nunca se duplica en el historial.
+  await partidas.createIndex({ codigo: 1 }, { unique: true });
 
   log.info(`mongo conectado — db: ${dbName}`);
   return { client, db, partidas };
